@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Embroidery Digitizer — Image to DST</title>
+  <style>
+    /* ── Variables ───────────────────────────────────────── */
+    :root {
+      --bg:       #0f1117;
+      --panel:    #1a1d2e;
+      --panel2:   #222539;
+      --border:   #2e3250;
+      --accent:   #e8445a;
+      --accent2:  #5e6ad2;
+      --success:  #36c6a0;
+      --warn:     #f0a500;
+      --text:     #e8eaf0;
+      --muted:    #7b82a6;
+      --radius:   8px;
+      --shadow:   0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .logo {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .logo-icon { font-size: 1.3rem; }
+    .logo-accent { color: var(--accent); }
+
+    .header-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      padding-left: 1rem;
+    }
+
+    .header-badge {
+      margin-left: auto;
+      font-size: 0.72rem;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.6rem;
+      border-radius: 100px;
+      color: var(--muted);
+    }
+
+    /* ── Layout ──────────────────────────────────────────── */
+    .app {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      height: calc(100vh - 56px);
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────── */
+    .sidebar {
+      width: 270px;
+      flex-shrink: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .section-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0.6rem 0 0.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.75rem;
+    }
+
+    .field { margin-bottom: 0.9rem; }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.35rem;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .field-value {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      min-width: 52px;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px rgba(232,68,90,0.2);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.6rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* custom toggle switch */
+    .toggle-row input[type="checkbox"] {
+      -webkit-appearance: none;
+      width: 34px;
+      height: 18px;
+      background: var(--border);
+      border-radius: 9px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle-row input[type="checkbox"]::after {
+      content: '';
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: white;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: left 0.2s;
+    }
+
+    .toggle-row input[type="checkbox"]:checked {
+      background: var(--accent);
+    }
+
+    .toggle-row input[type="checkbox"]:checked::after { left: 19px; }
+
+    /* ── Digitize Button ─────────────────────────────────── */
+    .btn-digitize {
+      width: 100%;
+      margin-top: auto;
+      padding: 0.7rem 1rem;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background 0.2s, transform 0.1s, opacity 0.2s;
+    }
+
+    .btn-digitize:hover:not(:disabled) { background: #c7304a; transform: translateY(-1px); }
+    .btn-digitize:active:not(:disabled) { transform: translateY(0); }
+    .btn-digitize:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── Main Content ────────────────────────────────────── */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ── Upload Zone ─────────────────────────────────────── */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: var(--panel);
+      position: relative;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(232, 68, 90, 0.04);
+    }
+
+    .upload-icon { font-size: 2.8rem; margin-bottom: 0.75rem; display: block; }
+    .upload-zone h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.4rem; }
+    .upload-zone p  { font-size: 0.82rem; color: var(--muted); }
+    .upload-zone .cta { color: var(--accent); font-weight: 600; margin-top: 0.3rem; }
+
+    #file_input { display: none; }
+
+    /* ── Workspace ───────────────────────────────────────── */
+    .workspace { display: none; flex-direction: column; gap: 1.25rem; }
+    .workspace.visible { display: flex; }
+
+    /* ── Preview Grid ────────────────────────────────────── */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    .preview-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-badge {
+      font-size: 0.7rem;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.5rem;
+      border-radius: 100px;
+      color: var(--text);
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      min-height: 200px;
+      max-height: 420px;
+      overflow: hidden;
+    }
+
+    .card-body img {
+      max-width: 100%;
+      max-height: 420px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .card-placeholder {
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--panel2);
+      width: 100%;
+      height: 200px;
+      justify-content: center;
+    }
+
+    .card-placeholder .ph-icon { font-size: 2rem; opacity: 0.4; }
+
+    /* ── Stats Bar ───────────────────────────────────────── */
+    .stats-bar {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    .stats-bar.visible { display: grid; }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 0.3rem;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+
+    /* ── Thread Colours ──────────────────────────────────── */
+    .thread-section {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+    }
+
+    .thread-section.visible { display: block; }
+
+    .thread-section h3 {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .thread-colors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .thread-swatch {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.75rem;
+      color: var(--text);
+    }
+
+    .swatch-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.15);
+      flex-shrink: 0;
+    }
+
+    /* ── Action Bar ──────────────────────────────────────── */
+    .action-bar {
+      display: none;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .action-bar.visible { display: flex; }
+
+    .btn-download {
+      padding: 0.7rem 1.5rem;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--success);
+      color: #0f1117;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-download:hover { background: #2daa8a; transform: translateY(-1px); }
+    .btn-download:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-reset {
+      padding: 0.7rem 1.2rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .btn-reset:hover { border-color: var(--text); color: var(--text); }
+
+    .compat-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-left: 0.5rem;
+    }
+
+    /* ── Progress Overlay ────────────────────────────────── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.visible { display: flex; }
+
+    .overlay-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2.5rem 3rem;
+      text-align: center;
+      box-shadow: var(--shadow);
+      min-width: 280px;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin: 0 auto 1.25rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .overlay-title { font-size: 1rem; font-weight: 600; margin-bottom: 0.4rem; }
+    .overlay-msg   { font-size: 0.82rem; color: var(--muted); }
+
+    /* ── Progress bar ────────────────────────────────────── */
+    .progress-bar-wrap {
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 1.25rem;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.4s ease;
+      animation: indeterminate 1.5s ease-in-out infinite;
+    }
+
+    @keyframes indeterminate {
+      0%   { width: 0%;  margin-left: 0%; }
+      50%  { width: 60%; margin-left: 20%; }
+      100% { width: 0%;  margin-left: 100%; }
+    }
+
+    /* ── Toast ───────────────────────────────────────────── */
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      z-index: 200;
+    }
+
+    .toast {
+      padding: 0.7rem 1.1rem;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      border-left: 4px solid;
+      animation: toast-in 0.3s ease;
+      max-width: 320px;
+    }
+
+    .toast.success { background: #1a2a24; border-color: var(--success); color: var(--success); }
+    .toast.error   { background: #2a1a1d; border-color: var(--accent);  color: #ff8090; }
+    .toast.info    { background: var(--panel2); border-color: var(--accent2); color: var(--text); }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ── Tip box ─────────────────────────────────────────── */
+    .tip-box {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .tip-box strong { color: var(--text); }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    hr { border: none; border-top: 1px solid var(--border); margin: 0.5rem 0; }
+
+    /* ── Scrollbar ───────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .app { flex-direction: column; height: auto; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .preview-grid { grid-template-columns: 1fr; }
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <span class="logo-icon">🪡</span>
+    Embroidery <span class="logo-accent">Digitizer</span>
+  </div>
+  <span class="header-sub">Image → DST File Converter</span>
+  <span class="header-badge">Tajima DST · v1.0</span>
+</header>
+
+<!-- ── App ────────────────────────────────────────────────── -->
+<div class="app">
+
+  <!-- ── Sidebar / Settings ──────────────────────────────── -->
+  <aside class="sidebar">
+
+    <div class="section-title">Design Size</div>
+
+    <div class="field">
+      <div class="field-label">
+        Width
+        <span class="field-value" id="lbl_width">100 mm</span>
+      </div>
+      <input type="range" id="s_width" min="20" max="300" value="100" step="5">
+    </div>
+
+    <hr>
+    <div class="section-title">Colours</div>
+
+    <div class="field">
+      <div class="field-label">
+        Thread colours
+        <span class="field-value" id="lbl_colors">6</span>
+      </div>
+      <input type="range" id="s_colors" min="2" max="16" value="6" step="1">
+    </div>
+
+    <label class="toggle-row">
+      <input type="checkbox" id="s_skip_bg" checked>
+      Skip background (largest colour)
+    </label>
+
+    <hr>
+    <div class="section-title">Stitch Parameters</div>
+
+    <div class="field">
+      <div class="field-label">
+        Fill row spacing
+        <span class="field-value" id="lbl_fill_sp">0.4 mm</span>
+      </div>
+      <input type="range" id="s_fill_sp" min="0.2" max="1.2" value="0.4" step="0.1">
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        Stitch length
+        <span class="field-value" id="lbl_stitch">2.5 mm</span>
+      </div>
+      <input type="range" id="s_stitch" min="1.0" max="6.0" value="2.5" step="0.5">
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        Min area filter
+        <span class="field-value" id="lbl_area">4 mm²</span>
+      </div>
+      <input type="range" id="s_area" min="1" max="80" value="4" step="1">
+    </div>
+
+    <hr>
+    <div class="section-title">Options</div>
+
+    <label class="toggle-row">
+      <input type="checkbox" id="s_outline_only">
+      Outline only (no fill stitches)
+    </label>
+
+    <hr>
+
+    <div class="tip-box">
+      <strong>Tip:</strong> Use images with clear, high-contrast colours. Logos, clip-art, and simple illustrations digitize best. Aim for 2–8 colours.
+    </div>
+
+    <button class="btn-digitize" id="btn_digitize" disabled>
+      ⚡ Digitize Now
+    </button>
+
+  </aside>
+
+  <!-- ── Main Content ────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="upload_zone">
+      <span class="upload-icon">🖼️</span>
+      <h2>Drop your image here</h2>
+      <p>PNG · JPG · BMP · GIF · WEBP supported</p>
+      <p class="cta">Click to browse or drag &amp; drop</p>
+      <input type="file" id="file_input" accept="image/*">
+    </div>
+
+    <!-- Workspace (shown after upload) -->
+    <div class="workspace" id="workspace">
+
+      <!-- Preview Grid -->
+      <div class="preview-grid">
+
+        <div class="preview-card">
+          <div class="card-header">
+            Original Image
+            <span class="card-badge" id="orig_badge">—</span>
+          </div>
+          <div class="card-body">
+            <img id="img_original" src="" alt="Original image">
+          </div>
+        </div>
+
+        <div class="preview-card">
+          <div class="card-header">
+            Embroidery Preview
+            <span class="card-badge" id="emb_badge">—</span>
+          </div>
+          <div class="card-body" id="emb_body">
+            <div class="card-placeholder" id="emb_placeholder">
+              <span class="ph-icon">🪡</span>
+              Click "Digitize Now" to generate
+            </div>
+            <img id="img_emb" src="" alt="Embroidery preview" style="display:none">
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Stats Bar -->
+      <div class="stats-bar" id="stats_bar">
+        <div class="stat-card">
+          <div class="stat-value" id="stat_stitches">—</div>
+          <div class="stat-label">Stitches</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat_colors">—</div>
+          <div class="stat-label">Thread Colours</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat_size">—</div>
+          <div class="stat-label">Size (mm)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat_time">—</div>
+          <div class="stat-label">Est. Sew Time</div>
+        </div>
+      </div>
+
+      <!-- Thread Colours -->
+      <div class="thread-section" id="thread_section">
+        <h3>Thread Colour Sequence</h3>
+        <div class="thread-colors" id="thread_colors"></div>
+      </div>
+
+      <!-- Action Bar -->
+      <div class="action-bar" id="action_bar">
+        <button class="btn-download" id="btn_download" disabled>
+          ⬇ Download DST File
+        </button>
+        <button class="btn-reset" id="btn_reset">↺ New Image</button>
+        <span class="compat-note">Compatible with Tajima, Brother, Janome &amp; most embroidery machines</span>
+      </div>
+
+    </div><!-- /workspace -->
+
+  </main>
+</div>
+
+<!-- ── Progress Overlay ────────────────────────────────────── -->
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <div class="spinner"></div>
+    <div class="overlay-title">Digitizing…</div>
+    <div class="overlay-msg" id="overlay_msg">Analyzing image colours</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="prog_bar"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast Container ─────────────────────────────────────── -->
+<div class="toast-container" id="toast_container"></div>
+
+<!-- ── JavaScript ─────────────────────────────────────────── -->
+<script>
+'use strict';
+
+// ── Helpers ───────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const el = (tag, attrs = {}, ...children) => {
+  const e = document.createElement(tag);
+  Object.assign(e, attrs);
+  children.forEach(c => e.append(c));
+  return e;
+};
+
+function toast(msg, type = 'info', duration = 3500) {
+  const t = el('div', { className: `toast ${type}`, textContent: msg });
+  $('toast_container').append(t);
+  setTimeout(() => t.remove(), duration);
+}
+
+function fmtNum(n) {
+  return n.toLocaleString('en-US');
+}
+
+function estimateTime(stitches) {
+  const mins = Math.max(1, Math.round(stitches / 500));
+  if (mins < 60) return `~${mins} min`;
+  return `~${(mins / 60).toFixed(1)} h`;
+}
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+function luminance(r, g, b) {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+// ── Slider binding ────────────────────────────────────────────
+const sliders = [
+  { id: 's_width',   lbl: 'lbl_width',   fmt: v => `${v} mm`  },
+  { id: 's_colors',  lbl: 'lbl_colors',  fmt: v => v           },
+  { id: 's_fill_sp', lbl: 'lbl_fill_sp', fmt: v => `${parseFloat(v).toFixed(1)} mm` },
+  { id: 's_stitch',  lbl: 'lbl_stitch',  fmt: v => `${parseFloat(v).toFixed(1)} mm` },
+  { id: 's_area',    lbl: 'lbl_area',    fmt: v => `${v} mm²`  },
+];
+
+sliders.forEach(({ id, lbl, fmt }) => {
+  const slider = $(id), label = $(lbl);
+  const update = () => { label.textContent = fmt(slider.value); };
+  slider.addEventListener('input', update);
+  update();
+});
+
+// ── File Upload ───────────────────────────────────────────────
+let currentFile   = null;
+let currentFileId = null;
+
+const uploadZone = $('upload_zone');
+const fileInput  = $('file_input');
+
+uploadZone.addEventListener('click', e => {
+  if (e.target !== fileInput) fileInput.click();
+});
+
+['dragover', 'dragenter'].forEach(ev => {
+  uploadZone.addEventListener(ev, e => {
+    e.preventDefault();
+    uploadZone.classList.add('drag-over');
+  });
+});
+
+['dragleave', 'dragend'].forEach(ev => {
+  uploadZone.addEventListener(ev, () => uploadZone.classList.remove('drag-over'));
+});
+
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) handleFile(file);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) {
+    toast('Please upload an image file (PNG, JPG, BMP…)', 'error');
+    return;
+  }
+
+  currentFile   = file;
+  currentFileId = null;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    $('img_original').src = e.target.result;
+    $('orig_badge').textContent = `${(file.size / 1024).toFixed(0)} KB`;
+
+    // Reset digitize output
+    $('img_emb').style.display = 'none';
+    $('img_emb').src = '';
+    $('emb_placeholder').style.display = 'flex';
+    $('emb_badge').textContent = '—';
+    $('stats_bar').classList.remove('visible');
+    $('thread_section').classList.remove('visible');
+    $('action_bar').classList.remove('visible');
+    $('btn_download').disabled = true;
+
+    $('workspace').classList.add('visible');
+    $('btn_digitize').disabled = false;
+    uploadZone.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Reset ─────────────────────────────────────────────────────
+$('btn_reset').addEventListener('click', () => {
+  currentFile   = null;
+  currentFileId = null;
+  fileInput.value = '';
+  $('workspace').classList.remove('visible');
+  uploadZone.style.display = '';
+  $('btn_digitize').disabled = true;
+});
+
+// ── Progress messages ─────────────────────────────────────────
+const progressMsgs = [
+  'Analyzing image colours…',
+  'Quantizing colour palette…',
+  'Finding contours…',
+  'Generating fill stitches…',
+  'Tracing outlines…',
+  'Building DST stitch plan…',
+  'Writing DST file…',
+];
+
+let progressTimer = null;
+
+function startProgress() {
+  $('overlay').classList.add('visible');
+  let idx = 0;
+  $('overlay_msg').textContent = progressMsgs[0];
+  progressTimer = setInterval(() => {
+    idx = (idx + 1) % progressMsgs.length;
+    $('overlay_msg').textContent = progressMsgs[idx];
+  }, 1100);
+}
+
+function stopProgress() {
+  clearInterval(progressTimer);
+  $('overlay').classList.remove('visible');
+}
+
+// ── Digitize ──────────────────────────────────────────────────
+$('btn_digitize').addEventListener('click', runDigitize);
+
+async function runDigitize() {
+  if (!currentFile) return;
+
+  startProgress();
+  $('btn_digitize').disabled = true;
+
+  const fd = new FormData();
+  fd.append('image',           currentFile);
+  fd.append('width_mm',        $('s_width').value);
+  fd.append('n_colors',        $('s_colors').value);
+  fd.append('fill_spacing_mm', $('s_fill_sp').value);
+  fd.append('stitch_len_mm',   $('s_stitch').value);
+  fd.append('min_area_mm2',    $('s_area').value);
+  fd.append('outline_only',    $('s_outline_only').checked ? 'true' : 'false');
+  fd.append('skip_bg',         $('s_skip_bg').checked      ? 'true' : 'false');
+
+  try {
+    const resp = await fetch('/digitize', { method: 'POST', body: fd });
+    const data = await resp.json();
+
+    if (!resp.ok || data.error) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+
+    currentFileId = data.file_id;
+    const stats = data.stats;
+
+    // ── Show embroidery preview ────────────────────────────
+    $('img_emb').onload = () => {
+      $('emb_placeholder').style.display = 'none';
+      $('img_emb').style.display = 'block';
+    };
+    $('img_emb').src = `data:image/png;base64,${data.preview}`;
+    $('emb_badge').textContent = `${fmtNum(stats.stitches)} stitches`;
+
+    // ── Stats ──────────────────────────────────────────────
+    $('stat_stitches').textContent = fmtNum(stats.stitches);
+    $('stat_colors').textContent   = stats.colors;
+    $('stat_size').textContent     = `${stats.width_mm}×${stats.height_mm}`;
+    $('stat_time').textContent     = estimateTime(stats.stitches);
+    $('stats_bar').classList.add('visible');
+
+    // ── Thread colours ─────────────────────────────────────
+    const colorList = $('thread_colors');
+    colorList.innerHTML = '';
+    (stats.thread_colors || []).forEach((c, i) => {
+      const hex = rgbToHex(c.r, c.g, c.b);
+      const lum = luminance(c.r, c.g, c.b);
+      const swatch = el('div', { className: 'thread-swatch' },
+        el('div', {
+          className: 'swatch-dot',
+          style: `background:${hex}`,
+        }),
+        document.createTextNode(`Colour ${i + 1} · ${hex.toUpperCase()}`)
+      );
+      colorList.append(swatch);
+    });
+    $('thread_section').classList.add('visible');
+
+    // ── Action bar ─────────────────────────────────────────
+    $('btn_download').disabled = false;
+    $('action_bar').classList.add('visible');
+
+    toast(`Done! ${fmtNum(stats.stitches)} stitches in ${stats.colors} colours.`, 'success', 4000);
+
+  } catch (err) {
+    console.error(err);
+    toast(`Error: ${err.message}`, 'error', 5000);
+  } finally {
+    stopProgress();
+    $('btn_digitize').disabled = false;
+  }
+}
+
+// ── Download DST ──────────────────────────────────────────────
+$('btn_download').addEventListener('click', () => {
+  if (!currentFileId) return;
+  const a = document.createElement('a');
+  a.href = `/download/${currentFileId}`;
+  a.download = 'embroidery.dst';
+  a.click();
+  toast('DST file downloaded.', 'success');
+});
+
+// ── Keyboard shortcut: Enter to digitize ──────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !$('btn_digitize').disabled && !$('overlay').classList.contains('visible')) {
+    runDigitize();
+  }
+});
+</script>
+
+</body>
+</html>
